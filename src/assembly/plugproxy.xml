@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<assembly xmlns="http://maven.apache.org/ASSEMBLY/2.2.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/ASSEMBLY/2.2.0
+                              https://maven.apache.org/xsd/assembly-2.2.0.xsd">
+    <id>distribution</id>
+    <formats>
+        <format>zip</format>
+    </formats>
+    <includeBaseDirectory>false</includeBaseDirectory>
+    <files>
+        <file>
+            <source>${project.build.directory}/plugproxy.jar</source>
+            <destName>plugproxy.jar</destName>
+        </file>
+        <file>
+            <source>${project.basedir}/README.md</source>
+            <destName>README.txt</destName>
+        </file>
+        <file>
+            <source>${project.basedir}/COPYING.txt</source>
+            <destName>COPYING.txt</destName>
+        </file>
+        <file>
+            <source>${project.basedir}/plugproxy.bat</source>
+            <destName>plugproxy.bat</destName>
+        </file>
+        <file>
+            <source>${project.basedir}/pluggui.bat</source>
+            <destName>pluggui.bat</destName>
+        </file>
+    </files>
+</assembly>

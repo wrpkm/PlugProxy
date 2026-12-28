@@ -1,13 +1,13 @@
 package plugproxy;
 
-/**
- *   (c) Copyright 2001,2002 - Christopher A. Longo
- *   =======================================
+/*
+ * (c) Copyright 2001,2002 - Christopher A. Longo
+ * ======================================
  *
- *   PlugProxy is free software; you can redistribute this file and/or modify it
- *   under the terms of the GNU General Public License as published by the Free
- *   Software Foundation; either version 2 of the License, or (at your option)
- *   any later version.
+ * PlugProxy is free software; you can redistribute this file and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation; either version 2 of the License, or (at your option)
+ * any later version.
  */
 
 import plugproxy.util.CommandLineParser;
@@ -20,57 +20,23 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 
 /**
- *  <p>A plug proxy implementation.  Allows TCP/IP data to be passed from the
- *  local system:port to a remote system:port transparently.  Quite useful when
- *  dealing with applet issues where the remote client must talk to the server
- *  from which it was loaded.</p>
+ * Command-line entry point for the PlugProxy TCP/IP forwarding application.
  *
- *  <p>Works with most protocols HTTP/HTTPS/POP/SMTP/Telnet etc... Protocols
- *  which rely on multiple ports may difficult to configure.</p>
- *
- *  <p>This is a command line version, being it will probably be run in the
- *  background.  It would be quite easy to write a pretty Swing GUI version
- *  using the ProxyProxyListener class.</p>
-
- *  <p>History:<br>
- *  2.00 06/27/2002<br>
- *  <ol>
- *  <li>Added support for a GUI</li>
- *  <li>Added lots of cleanup code for spawned threads</li>
- *  <li>Lots and lots of code simplification</li>
- *  <li>Drastically changed and simplified the command line parameters.</li>
- *  <li>Added -h parameter for hex sniffing</li>
- *  <li>Cleaned up code</li>
- *  </ol></p>
-
- *  <p>History:<br>
- *  1.03 01/09/2001<br>
- *  <ol>
- *  <li>Implemented support for sniff protocol dumping.</li>
- *  </ol></p>
- *
- *  <p>History:<br>
- *  1.02 06/12/2000<br>
- *  <ol>
- *  <li>Improved verbose mode.</li>
- *  <li>Improved usage text.</li>
- *  <li>Minor source/comment changes.</li>
- *  </ol></p>
- *
- *  @author Christopher A. Longo (cal@cloud9.net)
- *  @author Kevin A. Burton (burton@apache.org | burton@openprivacy.org)
- *  @version 2.00 06.21.2002
- **/
+ * @author Christopher A. Longo (cal@cloud9.net)
+ * @author Kevin A. Burton (burton@apache.org | burton@openprivacy.org)
+ * @version 2.00 06.21.2002
+ */
 
 public class PlugProxy
 {
-    /** Program version number **/
+    /** Program version number. */
     public static final String VERSION = "2.00";
 
     /**
-     *  Constructor.  Parses the command line and starts up the proxy.
-     *  @param args A string array containing the command line arguments.
-     *  @exception java.io.IOException if a network error occurs.
+     * Parses the command line and starts the proxy.
+     *
+     * @param args command-line arguments
+     * @throws IOException if a network error occurs
      */
     public PlugProxy(String[] args)
         throws IOException
@@ -110,10 +76,11 @@ public class PlugProxy
     }
 
     /**
-     *  Verifies the command line arguments.  If any arguments are missing or invalid
-     *  the usage will be printed and the program exits.
-     *  @param args An array of Strings containing the command line parameters.
-     **/
+     * Parses and validates command-line arguments.
+     *
+     * @param args command-line parameters
+     * @return parsed proxy configuration
+     */
     protected Parameters parseCommandLine(String[] args)
     {
         if(args.length < 3)
@@ -171,8 +138,8 @@ public class PlugProxy
     }
 
     /**
-     *  Prints the command line usage and exits the program.
-     **/
+     * Prints command-line usage and exits the program.
+     */
     protected void printUsageAndExit()
     {
         PrintWriter out = new PrintWriter(System.out);
@@ -221,9 +188,11 @@ public class PlugProxy
     }
 
     /**
-     *  Program entry point.  Creates the PlugProxy object and listens for connections.
-     *  @param args A string array containing the command line arguments.
-     **/
+     * Starts the command-line or graphical application.
+     *
+     * @param args command-line arguments
+     * @throws IOException if a network error occurs
+     */
     public static void main(String[] args)
             throws IOException
     {

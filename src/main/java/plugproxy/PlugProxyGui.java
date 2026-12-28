@@ -10,7 +10,6 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
 import java.awt.*;
-import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -18,23 +17,34 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.Socket;
-import java.text.SimpleDateFormat;
-import java.util.Date;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+/*
+ * (c) Copyright 2001,2002 - Brad Wellington
+ * ======================================
+ *
+ * PlugProxyGui is free software; you can redistribute this file and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation; either version 2 of the License, or (at your option)
+ * any later version.
+ */
 
 /**
- *   (c) Copyright 2001,2002 - Brad Wellington
- *   =======================================
- *
- *   PlugProxyGui is free software; you can redistribute this file and/or modify it
- *   under the terms of the GNU General Public License as published by the Free
- *   Software Foundation; either version 2 of the License, or (at your option)
- *   any later version.
- *
- *   PlugProxyGui is a UI that wraps around the PlugProxy software.  It provided
- *   as a convience tool.
+ * Swing user interface for configuring and running PlugProxy.
  */
 public class PlugProxyGui extends JFrame implements DocumentListener
 {
+    private static final long serialVersionUID = 1L;
+    private static final Logger LOGGER =
+            Logger.getLogger(PlugProxyGui.class.getName());
+    private static final DateTimeFormatter DATE_FORMAT =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
+    private static final String VERDANA_FONT = "Verdana";
+
     private JButton startButton;
     private JButton clearButton;
 
@@ -57,15 +67,14 @@ public class PlugProxyGui extends JFrame implements DocumentListener
     private JCheckBox lineWrapUI;
 
     private boolean isRunning = false;
-    private PlugProxyListener ppl;
-    private ActionListener listener;
+    private transient PlugProxyListener ppl;
 
-    private Parameters params = new Parameters();
+    private final transient Parameters params = new Parameters();
 
     /**
-     * A default contructor.
+     * Creates the PlugProxy graphical user interface.
      *
-     * @param args - The command line arguments
+     * @param args command-line arguments
      */
     public PlugProxyGui(String[] args)
     {
@@ -81,6 +90,7 @@ public class PlugProxyGui extends JFrame implements DocumentListener
 
         addWindowListener(new WindowAdapter()
         {
+            @Override
             public void windowClosing(WindowEvent e)
             {
                 System.exit(-1);
@@ -91,12 +101,13 @@ public class PlugProxyGui extends JFrame implements DocumentListener
         this.setLocation((ss.width - this.getSize().width) / 2, (ss.height - this.getSize().height) / 4);
 
         doDocEvent();
-        show();
+        setVisible(true);
     }
 
     /**
-     * For document events.
-     * @param e
+     * Updates the start-button state after a document insertion.
+     *
+     * @param e document event
      */
     public void insertUpdate(DocumentEvent e)
     {
@@ -104,8 +115,9 @@ public class PlugProxyGui extends JFrame implements DocumentListener
     }
 
     /**
-     * For document events.
-     * @param e
+     * Updates the start-button state after a document removal.
+     *
+     * @param e document event
      */
     public void removeUpdate(DocumentEvent e)
     {
@@ -113,8 +125,9 @@ public class PlugProxyGui extends JFrame implements DocumentListener
     }
 
     /**
-     * For document events.
-     * @param e
+     * Updates the start-button state after a document change.
+     *
+     * @param e document event
      */
     public void changedUpdate(DocumentEvent e)
     {
@@ -124,25 +137,19 @@ public class PlugProxyGui extends JFrame implements DocumentListener
     private void createUI()
     {
         startButton = new JButton("Start");
-        startButton.addActionListener(new ActionListener()
+        startButton.addActionListener(e ->
         {
-            public void actionPerformed(ActionEvent e)
-            {
-                if(!isRunning)
-                    startListener();
-                else
-                    stopListener();
-            }
+            if(!isRunning)
+                startListener();
+            else
+                stopListener();
         });
 
         clearButton = new JButton("Clear");
-        clearButton.addActionListener(new ActionListener()
+        clearButton.addActionListener(e ->
         {
-            public void actionPerformed(ActionEvent e)
-            {
-                incomingUI.setText("");
-                outgoingUI.setText("");
-            }
+            incomingUI.setText("");
+            outgoingUI.setText("");
         });
 
         hostUI = new JTextField();
@@ -161,22 +168,19 @@ public class PlugProxyGui extends JFrame implements DocumentListener
         inDelayUI.setSelected(false);
         inDelayUI.setOpaque(false);
 
-        inDelayUI.addActionListener(new ActionListener()
+        inDelayUI.addActionListener(e ->
         {
-            public void actionPerformed(ActionEvent e)
-            {
-                params.inDelay = !inDelayUI.isSelected();
+            params.inDelay = !inDelayUI.isSelected();
 
-                if (inDelayUI.isSelected())
-                {
-                	inDelayFrequencyUI.setEnabled(true);
-                	inDelayTimeUI.setEnabled(true);
-                }
-                else
-                {
-                	inDelayFrequencyUI.setEnabled(false);
-                	inDelayTimeUI.setEnabled(false);
-                }
+            if (inDelayUI.isSelected())
+            {
+            	inDelayFrequencyUI.setEnabled(true);
+            	inDelayTimeUI.setEnabled(true);
+            }
+            else
+            {
+            	inDelayFrequencyUI.setEnabled(false);
+            	inDelayTimeUI.setEnabled(false);
             }
         });
 
@@ -194,22 +198,19 @@ public class PlugProxyGui extends JFrame implements DocumentListener
         outDelayUI.setSelected(false);
         outDelayUI.setOpaque(false);
 
-        outDelayUI.addActionListener(new ActionListener()
+        outDelayUI.addActionListener(e ->
         {
-            public void actionPerformed(ActionEvent e)
-            {
-                params.inDelay = !outDelayUI.isSelected();
+            params.inDelay = !outDelayUI.isSelected();
 
-                if (outDelayUI.isSelected())
-                {
-                	outDelayFrequencyUI.setEnabled(true);
-                	outDelayTimeUI.setEnabled(true);
-                }
-                else
-                {
-                	outDelayFrequencyUI.setEnabled(false);
-                	outDelayTimeUI.setEnabled(false);
-                }
+            if (outDelayUI.isSelected())
+            {
+            	outDelayFrequencyUI.setEnabled(true);
+            	outDelayTimeUI.setEnabled(true);
+            }
+            else
+            {
+            	outDelayFrequencyUI.setEnabled(false);
+            	outDelayTimeUI.setEnabled(false);
             }
         });
 
@@ -231,13 +232,8 @@ public class PlugProxyGui extends JFrame implements DocumentListener
         logAppendUI.setSelected(false);
         logAppendUI.setOpaque(false);
 
-        logAppendUI.addActionListener(new ActionListener()
-        {
-            public void actionPerformed(ActionEvent e)
-            {
-                params.logAppend = logAppendUI.isSelected();
-            }
-        });
+        logAppendUI.addActionListener(e ->
+                params.logAppend = logAppendUI.isSelected());
 
         incomingUI = new JTextArea();
         incomingUI.setFont(new Font("Monospaced", Font.BOLD, 12));
@@ -251,37 +247,24 @@ public class PlugProxyGui extends JFrame implements DocumentListener
         hexModeUI.setSelected(false);
         hexModeUI.setOpaque(false);
 
-        hexModeUI.addActionListener(new ActionListener()
-        {
-            public void actionPerformed(ActionEvent e)
-            {
-                params.hex = hexModeUI.isSelected();
-            }
-        });
+        hexModeUI.addActionListener(e ->
+                params.hex = hexModeUI.isSelected());
 
         quietModeUI = new JCheckBox("Quiet Mode");
         quietModeUI.setSelected(false);
         quietModeUI.setOpaque(false);
 
-        quietModeUI.addActionListener(new ActionListener()
-        {
-            public void actionPerformed(ActionEvent e)
-            {
-                params.sniff = !quietModeUI.isSelected();
-            }
-        });
+        quietModeUI.addActionListener(e ->
+                params.sniff = !quietModeUI.isSelected());
 
         lineWrapUI = new JCheckBox("Line Wrap");
         lineWrapUI.setSelected(false);
         lineWrapUI.setOpaque(false);
 
-        lineWrapUI.addActionListener(new ActionListener()
+        lineWrapUI.addActionListener(e ->
         {
-            public void actionPerformed(ActionEvent e)
-            {
-                incomingUI.setLineWrap(lineWrapUI.isSelected());
-                outgoingUI.setLineWrap(lineWrapUI.isSelected());
-            }
+            incomingUI.setLineWrap(lineWrapUI.isSelected());
+            outgoingUI.setLineWrap(lineWrapUI.isSelected());
         });
 
         statusLabel = new JLabel();
@@ -346,7 +329,6 @@ public class PlugProxyGui extends JFrame implements DocumentListener
         p.add(new JLabel("Delay Time (ms) "));
         p.add(outDelayTimeUI);
         sp2.add(p);
-        //p.add(hexModeUI);
 
         sp.add(sp1);
         sp.add(sp2);
@@ -359,7 +341,6 @@ public class PlugProxyGui extends JFrame implements DocumentListener
         JSplitPane p = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
         p.setDividerSize(5);
         p.setBorder(new EmptyBorder(new Insets(1, 1, 1, 1)));
-//        p.setDividerLocation((int)((p.getSize().height - p.getInsets().top - p.getDividerSize() ) / 2));
         p.add(makeOutgoingPanel());
         p.add(makeIncomingPanel());
 
@@ -461,9 +442,9 @@ public class PlugProxyGui extends JFrame implements DocumentListener
         ToolTipManager.sharedInstance().setDismissDelay(1000 * 30);
         ToolTipManager.sharedInstance().setReshowDelay(0);
 
-        Font ab = new Font("Verdana", Font.BOLD, 10);
-        Font ar = new Font("Verdana", Font.PLAIN, 10);
-        Font at = new Font("Verdana", Font.PLAIN, 12);
+        Font ab = new Font(VERDANA_FONT, Font.BOLD, 10);
+        Font ar = new Font(VERDANA_FONT, Font.PLAIN, 10);
+        Font at = new Font(VERDANA_FONT, Font.PLAIN, 12);
 
         // change all UI to use Espy Font
         UIManager.put("Button.font", ar);
@@ -499,9 +480,15 @@ public class PlugProxyGui extends JFrame implements DocumentListener
 
     private void doDocEvent()
     {
-        boolean notEmpty = (hostUI.getText().length() > 0) && (hostPortUI.getText().length() > 0) && (localPortUI.getText().length() > 0)
-        		&& ( !inDelayUI.isSelected() || ( (inDelayFrequencyUI.getText().length() > 0) && (inDelayTimeUI.getText().length() > 0) ) )
-        		&& ( !outDelayUI.isSelected() || ( (outDelayFrequencyUI.getText().length() > 0) && (outDelayTimeUI.getText().length() > 0) ) );
+        boolean notEmpty = !hostUI.getText().isEmpty()
+                && !hostPortUI.getText().isEmpty()
+                && !localPortUI.getText().isEmpty()
+        		&& (!inDelayUI.isSelected()
+                        || (!inDelayFrequencyUI.getText().isEmpty()
+                        && !inDelayTimeUI.getText().isEmpty()))
+        		&& (!outDelayUI.isSelected()
+                        || (!outDelayFrequencyUI.getText().isEmpty()
+                        && !outDelayTimeUI.getText().isEmpty()));
 
         boolean portIsNumber = true;
 
@@ -582,30 +569,27 @@ public class PlugProxyGui extends JFrame implements DocumentListener
 
             ppl = new PlugProxyListener(params);
 
-            listener = new ActionListener()
+            ActionListener listener = e ->
             {
-                public void actionPerformed(ActionEvent e)
-                {
-                	Date now = new Date();
-                    SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS");
-                    int modifiers = e.getModifiers();
+                LocalDateTime now =
+                        LocalDateTime.now(ZoneId.systemDefault());
+                int modifiers = e.getModifiers();
 
-                    if((modifiers & PlugProxyListener.EVENT_DATA) != 0)
+                if((modifiers & PlugProxyListener.EVENT_DATA) != 0)
+                {
+                    if((modifiers & PlugProxyListener.STREAM_IN) != 0)
                     {
-                        if((modifiers & PlugProxyListener.STREAM_IN) != 0)
-                        {
-                            incomingUI.append("[" + sdf.format(now) + "]" + '\n');
-                            incomingUI.append(e.getActionCommand());
-                            int i = incomingUI.getText().length();
-                            incomingUI.setCaretPosition(i);
-                        }
-                        else
-                        {
-                            outgoingUI.append("[" + sdf.format(now) + "]" + '\n');
-                            outgoingUI.append(e.getActionCommand());
-                            int i = outgoingUI.getText().length();
-                            outgoingUI.setCaretPosition(i);
-                        }
+                        incomingUI.append("[" + DATE_FORMAT.format(now) + "]" + '\n');
+                        incomingUI.append(e.getActionCommand());
+                        int i = incomingUI.getText().length();
+                        incomingUI.setCaretPosition(i);
+                    }
+                    else
+                    {
+                        outgoingUI.append("[" + DATE_FORMAT.format(now) + "]" + '\n');
+                        outgoingUI.append(e.getActionCommand());
+                        int i = outgoingUI.getText().length();
+                        outgoingUI.setCaretPosition(i);
                     }
                 }
             };
@@ -615,11 +599,11 @@ public class PlugProxyGui extends JFrame implements DocumentListener
         }
         catch(Exception e)
         {
-            e.printStackTrace();
+            LOGGER.log(Level.SEVERE, "Unable to start proxy listener", e);
             JOptionPane pane = new JOptionPane(e);
             JDialog dialog = pane.createDialog(this, "Error...");
             ((JComponent) dialog.getContentPane().getComponent(0)).setOpaque(false);
-            dialog.show();
+            dialog.setVisible(true);
         }
     }
 
@@ -655,10 +639,10 @@ public class PlugProxyGui extends JFrame implements DocumentListener
     }
 
     /**
-     *  Verifies the command line arguments.  If any arguments are missing or invalid
-     *  the usage will be printed and the program exits.
-     *  @param args An array of Strings containing the command line parameters.
-     **/
+     * Parses command-line arguments into the GUI fields.
+     *
+     * @param args command-line parameters
+     */
     protected void parseCommandLine(String[] args)
     {
         if(args.length < 3)
@@ -693,7 +677,7 @@ public class PlugProxyGui extends JFrame implements DocumentListener
         }
 
         if (cmp.containsParameter("a"))
-        	logAppendUI.setSelected(true);;
+        	logAppendUI.setSelected(true);
 
         quietModeUI.setSelected(!cmp.containsParameter("s"));
         hexModeUI.setSelected(cmp.containsParameter("h"));
@@ -710,33 +694,26 @@ public class PlugProxyGui extends JFrame implements DocumentListener
         }
         catch(IOException e)
         {
-            e.printStackTrace();
-
+            LOGGER.log(Level.WARNING, "Unable to load image", e);
         }
 
         return im;
     }
 
     /**
-     * Loads a resource from the CLASSPATH
+     * Loads a resource from the classpath.
      */
     private final byte[] loadResource(String resLocation)
             throws IOException
     {
 
-        Class refClass = null;
+        Class<?> refClass = getClass();
 
-        refClass = getClass();
-
-
-        InputStream is = refClass.getResourceAsStream(resLocation);
-
-        if(is == null)
+        try (InputStream is = refClass.getResourceAsStream(resLocation))
         {
-            throw new IOException("resource not found: " + resLocation);
-        }
-        else
-        {
+            if(is == null)
+                throw new IOException("resource not found: " + resLocation);
+
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             int c;
 
@@ -751,9 +728,9 @@ public class PlugProxyGui extends JFrame implements DocumentListener
 
 
     /**
-     * A default main method.
+     * Starts the graphical user interface.
      *
-     * @param args - The same command line args as plug proxy normally takes
+     * @param args command-line arguments
      */
     public static void main(String[] args)
     {
